@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Lost & Found - George Telegraph</title>
+
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+
+    <style>
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body{
+            background:linear-gradient(135deg,#2563eb,#7c3aed);
+            padding:20px;
+            min-height:100vh;
+        }
+
+        .mobile{
+            max-width:430px;
+            margin:auto;
+            background:#fff;
+            border-radius:28px;
+            overflow:hidden;
+            box-shadow:0 20px 50px rgba(0,0,0,.18);
+        }
+
+        .top{
+            padding:28px;
+            text-align:center;
+            color:#fff;
+            background:linear-gradient(135deg,#2563eb,#7c3aed);
+        }
+
+        .top h1{
+            font-size:28px;
+        }
+
+        .page{
+            padding:22px;
+        }
+
+        h2{
+            margin-bottom:14px;
+            color:#111827;
+            font-size:22px;
+        }
+
+        input,select{
+            width:100%;
+            padding:13px;
+            margin:8px 0;
+            border:1px solid #ddd;
+            border-radius:14px;
+            font-size:15px;
+            outline:none;
+        }
+
+        button{
+            width:100%;
+            padding:14px;
+            border:none;
+            border-radius:14px;
+            font-size:16px;
+            font-weight:bold;
+            cursor:pointer;
+            margin-top:10px;
+            transition:0.2s;
+        }
+
+        button:active{
+            transform:scale(0.98);
+        }
+
+        .primary{
+            background:#2563eb;
+            color:#fff;
+        }
+
+        .green{
+            background:#10b981;
+            color:#fff;
+        }
+
+        .red{
+            background:#ef4444;
+            color:#fff;
+        }
+
+        .orange{
+            background:#f59e0b;
+            color:#fff;
+        }
+
+        .hidden{
+            display:none;
+        }
+
+        .item{
+            background:#f8fafc;
+            padding:16px;
+            border-radius:18px;
+            border:1px solid #e5e7eb;
+            margin-top:14px;
+        }
+
+        .item img{
+            width:100%;
+            height:190px;
+            object-fit:cover;
+            border-radius:14px;
+            margin-top:10px;
+            border:1px solid #eee;
+        }
+
+        .tag{
+            display:inline-block;
+            padding:4px 10px;
+            border-radius:20px;
+            font-size:12px;
+            font-weight:bold;
+            margin-bottom:8px;
+        }
+
+        .lost{
+            background:#fee2e2;
+            color:#b91c1c;
+        }
+
+        .found{
+            background:#dcfce7;
+            color:#166534;
+        }
+
+        .done{
+            background:#dbeafe;
+            color:#1d4ed8;
+            width:100%;
+            text-align:center;
+        }
+
+        .small{
+            font-size:13px;
+            color:#6b7280;
+            margin-top:6px;
+        }
+
+        .row{
+            display:flex;
+            gap:10px;
+            margin-top:10px;
+        }
+
+        .row button{
+            margin-top:0;
+            padding:10px;
+            font-size:14px;
+            flex:1;
+        }
+
+        .stat{
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            gap:10px;
+            margin-bottom:14px;
+        }
+
+        .card{
+            background:#f3f4f6;
+            padding:14px;
+            border-radius:16px;
+            text-align:center;
+            font-weight:bold;
+        }
+
+        .link-text{
+            text-align:center;
+            margin-top:15px;
+            color:#2563eb;
+            cursor:pointer;
+            font-size:14px;
+            text-decoration:underline;
+        }
+    </style>
+</head>
+<body>
+
+<div class="mobile">
+
+    <div class="top">
+        <h1>🎓 Campus Lost & Found</h1>
+        <h3><p>George Telegraph </p> </h3>
+ <p>Midnapore Centre</p>
+
+    </div>
+
+    <!-- LOGIN PAGE -->
+    <div class="page" id="loginPage">
+        <h2>Login</h2>
+
+        <input type="text" id="loginUser" placeholder="User ID">
+
+        <input type="password" id="loginPass" placeholder="Password">
+
+        <button class="primary" onclick="loginUser()">
+            Login
+        </button>
+
+        <p class="link-text" onclick="toggleAuth(true)">
+            Register New Account
+        </p>
+    </div>
+
+    <!-- REGISTER PAGE -->
+    <div class="page hidden" id="registerPage">
+
+        <h2>Create Account</h2>
+
+        <input type="text" id="regUser" placeholder="User ID">
+
+        <input type="password" id="regPass" placeholder="Password">
+
+        <button class="green" onclick="registerUser()">
+            Register
+        </button>
+
+        <p class="link-text" onclick="toggleAuth(false)">
+            Back to Login
+        </p>
+
+    </div>
+
+    <!-- APP PAGE -->
+    <div class="page hidden" id="appPage">
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;">
+
+            <div id="userDisplay"
+                 style="font-weight:bold;color:#2563eb;">
+            </div>
+
+            <button class="red"
+                    onclick="logoutUser()"
+                    style="width:auto;padding:5px 12px;font-size:12px;margin:0;">
+                Logout
+            </button>
+        </div>
+
+        <!-- STATS -->
+        <div class="stat">
+            <div class="card">
+                Lost: <span id="lostCount">0</span>
+            </div>
+
+            <div class="card">
+                Found: <span id="foundCount">0</span>
+            </div>
+        </div>
+
+        <!-- REPORT FORM -->
+        <h2>📌 Report Item</h2>
+
+        <input type="text"
+               id="itemName"
+               placeholder="Item Name">
+
+        <select id="itemType">
+            <option value="lost">Lost Item</option>
+            <option value="found">Found Item</option>
+        </select>
+
+        <input type="text"
+               id="placeName"
+               placeholder="Place (Room No / Lab)">
+
+        <input type="tel"
+               id="phoneNo"
+               placeholder="Contact Number">
+
+        <input type="file"
+               id="photo"
+               accept="image/*"
+               capture="environment">
+
+        <button class="primary"
+                id="submitBtn"
+                onclick="submitItem()">
+            Submit Report
+        </button>
+
+        <!-- REPORT LIST -->
+        <h2 style="margin-top:25px;">
+            📋 Campus Reports
+        </h2>
+
+        <div id="reportList"></div>
+
+    </div>
+</div>
+
+<script>
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyAaduIynFcvK8Fh210XS4r9Rq19L4dZI38",
+        authDomain: "george-trace.firebaseapp.com",
+        databaseURL: "https://george-trace-default-rtdb.firebaseio.com",
+        projectId: "george-trace",
+        storageBucket: "george-trace.firebasestorage.app",
+        appId: "1:1089239428642:web:ca166b6551c35569a3e47b"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+
+    const database = firebase.database();
+
+    // ADMIN USERNAME
+    const ADMIN_USER = "admin";
+
+    // TOGGLE LOGIN/REGISTER
+    function toggleAuth(isReg){
+
+        document.getElementById("loginPage")
+            .classList.toggle("hidden", isReg);
+
+        document.getElementById("registerPage")
+            .classList.toggle("hidden", !isReg);
+    }
+
+    // REGISTER
+    function registerUser(){
+
+        let user = document.getElementById("regUser")
+            .value.trim().toLowerCase();
+
+        let pass = document.getElementById("regPass")
+            .value.trim();
+
+        if(!user || !pass){
+            return alert("Fill all fields");
+        }
+
+        database.ref('users/' + user).set({
+            password: pass
+        }).then(() => {
+
+            alert("Registered! Please Login.");
+
+            toggleAuth(false);
+        });
+    }
+
+    // LOGIN
+    function loginUser(){
+
+        let user = document.getElementById("loginUser")
+            .value.trim().toLowerCase();
+
+        let pass = document.getElementById("loginPass")
+            .value.trim();
+
+        database.ref('users/' + user)
+            .once('value', s => {
+
+            if(s.exists() && s.val().password === pass){
+
+                sessionStorage.setItem("currentUser", user);
+
+                showApp();
+
+            } else {
+
+                alert("Invalid Login");
+            }
+        });
+    }
+
+    // SHOW APP
+    function showApp(){
+
+        document.getElementById("loginPage")
+            .classList.add("hidden");
+
+        document.getElementById("registerPage")
+            .classList.add("hidden");
+
+        document.getElementById("appPage")
+            .classList.remove("hidden");
+
+        let user = sessionStorage.getItem("currentUser");
+
+        document.getElementById("userDisplay").innerText =
+            user === ADMIN_USER
+            ? "👑 ADMIN"
+            : "👤 " + user;
+
+        loadData();
+    }
+
+    // LOGOUT
+    function logoutUser(){
+
+        sessionStorage.clear();
+
+        location.reload();
+    }
+
+    // SUBMIT ITEM
+    function submitItem(){
+
+        let name = document.getElementById("itemName")
+            .value.trim();
+
+        let type = document.getElementById("itemType")
+            .value;
+
+        let place = document.getElementById("placeName")
+            .value.trim();
+
+        let phone = document.getElementById("phoneNo")
+            .value.trim();
+
+        let file = document.getElementById("photo")
+            .files[0];
+
+        let user = sessionStorage.getItem("currentUser");
+
+        if(!name || !file){
+            return alert("Fill details and take photo!");
+        }
+
+        document.getElementById("submitBtn")
+            .innerText = "Publishing...";
+
+        let reader = new FileReader();
+
+        reader.onload = function(e){
+
+            database.ref('reports').push({
+
+                name: name,
+                type: type,
+                place: place,
+                phone: phone,
+                image: e.target.result,
+                postedBy: user,
+                status: "open",
+                timestamp: Date.now()
+
+            }).then(() => {
+
+                alert("Posted Successfully!");
+
+                location.reload();
+            });
+        };
+
+        reader.readAsDataURL(file);
+    }
+
+    // LOAD REPORTS
+    function loadData(){
+
+        database.ref('reports')
+            .orderByChild('timestamp')
+            .on('value', snapshot => {
+
+            const list = document.getElementById("reportList");
+
+            list.innerHTML = "";
+
+            let counts = {
+                lost:0,
+                found:0
+            };
+
+            let user = sessionStorage.getItem("currentUser");
+
+            snapshot.forEach(child => {
+
+                let data = child.val();
+
+                let id = child.key;
+
+                if(data.type === "lost"){
+                    counts.lost++;
+                } else {
+                    counts.found++;
+                }
+
+                let div = document.createElement("div");
+
+                div.className = "item";
+
+                let tagClass =
+                    data.status === 'solved'
+                    ? 'done'
+                    : data.type;
+
+                let tagName =
+                    data.status === 'solved'
+                    ? 'RESOLVED ✔️'
+                    : data.type.toUpperCase();
+
+                div.innerHTML = `
+
+                    <span class="tag ${tagClass}">
+                        ${tagName}
+                    </span>
+
+                    <h3>${data.name}</h3>
+
+                    <div class="small">
+                        📍 ${data.place}
+                        |
+                        👤 ${data.postedBy}
+                    </div>
+
+                    <img src="${data.image}">
+
+                    <div class="row">
+
+                        <button class="green"
+                        onclick="window.location.href='tel:${data.phone}'">
+                            📞 Call
+                        </button>
+
+                        <button class="primary"
+                        onclick="window.open('https://wa.me/91${data.phone}')">
+                            💬 WA
+                        </button>
+
+                    </div>
+
+                    ${
+                    data.postedBy === user || user === ADMIN_USER
+
+                    ? `
+
+                    <div class="row">
+
+                        ${
+                        data.status !== 'solved'
+
+                        ? `<button class="orange"
+                            onclick="markSolved('${id}')">
+                            Solved ✔️
+                           </button>`
+
+                        : ''
+                        }
+
+                        <button class="red"
+                        onclick="delPost('${id}')">
+
+                        ${
+                        user === ADMIN_USER &&
+                        data.postedBy !== user
+
+                        ? '🚫 Admin Delete'
+
+                        : '🗑️ Delete'
+                        }
+
+                        </button>
+
+                    </div>
+
+                    `
+
+                    : ''
+                    }
+                `;
+
+                list.prepend(div);
+            });
+
+            document.getElementById("lostCount")
+                .innerText = counts.lost;
+
+            document.getElementById("foundCount")
+                .innerText = counts.found;
+        });
+    }
+
+    // MARK SOLVED
+    function markSolved(id){
+
+        if(confirm("Mark as Solved?")){
+
+            database.ref('reports/' + id)
+                .update({
+                    status:"solved"
+                });
+        }
+    }
+
+    // DELETE POST
+    function delPost(id){
+
+        if(confirm("Delete this post?")){
+
+            database.ref('reports/' + id)
+                .remove();
+        }
+    }
+
+    // AUTO LOGIN
+    window.onload = () => {
+
+        if(sessionStorage.getItem("currentUser")){
+
+            showApp();
+        }
+    };
+
+</script>
+
+</body>
+</html>
